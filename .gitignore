@@ -2,6 +2,7 @@
 config.json
 voiceclip.log
 voiceclip.log.*
+voiceclip-crash.log
 
 # ---- local environment & downloads ----
 .venv/

@@ -257,7 +257,18 @@ def main():
     if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
         notifier.notify("VoiceClip", "البرنامج شغال أصلاً في الـ tray.", force=True)
         sys.exit(0)
-    sys.exit(App().run())
+
+    import atexit
+    from voiceclip.log import install_crash_handlers
+    install_crash_handlers()
+    log.info("app starting (pid %s, python %s)", os.getpid(), sys.version.split()[0])
+    atexit.register(lambda: log.info("process exiting (pid %s)", os.getpid()))
+    try:
+        code = App().run()
+    except BaseException:
+        log.critical("app crashed", exc_info=True)
+        raise
+    sys.exit(code)
 
 
 if __name__ == "__main__":

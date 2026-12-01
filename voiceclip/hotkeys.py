@@ -10,6 +10,7 @@ Design notes:
 """
 from __future__ import annotations
 
+import queue
 import threading
 from dataclasses import dataclass, field
 from typing import Callable
@@ -90,6 +91,19 @@ class PushToTalk:
         self._listener: pk.Listener | None = None
         self._ctl = pk.Controller()
         self._lock = threading.Lock()
+        # Press/release callbacks run on ONE worker thread, strictly in the order the
+        # keys happened. (With a thread per event, a very quick tap could run "stop"
+        # before "start" and leave the microphone recording.)
+        self._events: queue.Queue = queue.Queue()
+        threading.Thread(target=self._worker, name="hotkey-events", daemon=True).start()
+
+    def _worker(self):
+        while True:
+            fn = self._events.get()
+            try:
+                fn()
+            except Exception:
+                log.exception("hotkey callback failed")
 
     def add(self, name: str, spec: str, on_press, on_release):
         self._combos.append(Combo.parse(name, spec, on_press, on_release))
@@ -145,7 +159,7 @@ class PushToTalk:
                         # not pressed "alone", so releasing it (in any order) never moves
                         # focus to the menu bar of the app the user is typing in.
                         if "alt" in c.modifiers:
-                            self._fire(self._tap_ctrl)
+                            threading.Thread(target=self._tap_ctrl, daemon=True).start()
                         self._listener.suppress_event()
                 else:
                     if c.active:
@@ -162,6 +176,5 @@ class PushToTalk:
         except Exception:
             pass
 
-    @staticmethod
-    def _fire(fn):
-        threading.Thread(target=fn, daemon=True).start()
+    def _fire(self, fn):
+        self._events.put(fn)
