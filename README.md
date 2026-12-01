@@ -219,7 +219,7 @@ VoiceClip/
 ## For Developers
 
 ```bash
-git clone https://github.com/AhmedPro999/VoiceClip.git
+git clone https://github.com/0xSpecial/VoiceClip.git
 cd VoiceClip
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
